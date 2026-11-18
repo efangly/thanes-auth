@@ -69,7 +69,7 @@ jobs:
       working-directory: gitops/${{ env.GITOPS_PATH }}
       run: |
         # deploy.yaml (the old hospital/ward version, ADR 0004) is left alone.
-        files="deploy-v2.yaml purge-cronjob.yaml import-legacy-job.yaml"
+        files="deploy-v2.yaml purge-cronjob.yaml import-legacy-job.yaml sync-legacy-deploy.yaml"
         sed -i "s|image: .*|image: ${{ env.IMAGE_NAME }}|" $files
         git config user.name "FangLy"
         git config user.email "thefangsni@gmail.com"

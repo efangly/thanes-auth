@@ -18,7 +18,8 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o auth-service . && \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o import-legacy ./cmd/import-legacy && \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o purge ./cmd/purge && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o bootstrap ./cmd/bootstrap
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o bootstrap ./cmd/bootstrap && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o sync-legacy ./cmd/sync-legacy
 
 # Final stage
 FROM alpine:3.23.3
@@ -27,10 +28,10 @@ WORKDIR /app
 
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates tzdata
 
-COPY --from=builder /app/auth-service /app/import-legacy /app/purge /app/bootstrap ./
+COPY --from=builder /app/auth-service /app/import-legacy /app/purge /app/bootstrap /app/sync-legacy ./
 
 # Run unprivileged.
-RUN adduser -D -u 10001 appuser && chown appuser /app/auth-service /app/import-legacy /app/purge /app/bootstrap
+RUN adduser -D -u 10001 appuser && chown appuser /app/auth-service /app/import-legacy /app/purge /app/bootstrap /app/sync-legacy
 USER appuser
 
 ENV TZ=Asia/Bangkok

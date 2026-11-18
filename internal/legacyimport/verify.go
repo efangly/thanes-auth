@@ -19,12 +19,13 @@ func Verify(ctx context.Context, old, dst *sql.DB) (*Report, error) {
 		name, kind     string
 		legacy, hidden bool
 		seq            int64
+		detail         string // address, contacts, coordinates and picture, joined
 	}
 	gotT := map[string]tRow{}
-	if err := scan(ctx, dst, `SELECT id, name, kind, legacy, hidden, seq FROM tenants`, func(r *sql.Rows) error {
+	if err := scan(ctx, dst, `SELECT id, name, kind, legacy, hidden, seq, concat_ws('|', address, tel, contact_name, contact_tel, latitude, longitude, pic) FROM tenants WHERE deleted_at IS NULL`, func(r *sql.Rows) error {
 		var id string
 		var t tRow
-		if err := r.Scan(&id, &t.name, &t.kind, &t.legacy, &t.hidden, &t.seq); err != nil {
+		if err := r.Scan(&id, &t.name, &t.kind, &t.legacy, &t.hidden, &t.seq, &t.detail); err != nil {
 			return err
 		}
 		gotT[id] = t
@@ -37,7 +38,7 @@ func Verify(ctx context.Context, old, dst *sql.DB) (*Report, error) {
 		switch {
 		case !ok:
 			rep.problem("tenant %s missing", t.ID)
-		case g.name != t.Name || g.kind != t.Kind || g.legacy != t.Legacy || g.hidden != t.Hidden || g.seq != t.Seq:
+		case g.name != t.Name || g.kind != t.Kind || g.legacy != t.Legacy || g.hidden != t.Hidden || g.seq != t.Seq || g.detail != nullJoin(t.Address, t.Tel, t.ContactName, t.ContactTel, t.Lat, t.Lng, t.Pic):
 			rep.problem("tenant %s differs: have %+v, want name=%q kind=%s legacy=%v hidden=%v seq=%d", t.ID, g, t.Name, t.Kind, t.Legacy, t.Hidden, t.Seq)
 		}
 	}
@@ -48,7 +49,7 @@ func Verify(ctx context.Context, old, dst *sql.DB) (*Report, error) {
 		seq          int64
 	}
 	gotD := map[string]dRow{}
-	if err := scan(ctx, dst, `SELECT id, tenant_id, name, legacy, seq FROM departments`, func(r *sql.Rows) error {
+	if err := scan(ctx, dst, `SELECT id, tenant_id, name, legacy, seq FROM departments WHERE deleted_at IS NULL`, func(r *sql.Rows) error {
 		var id string
 		var d dRow
 		if err := r.Scan(&id, &d.tenant, &d.name, &d.legacy, &d.seq); err != nil {
@@ -72,12 +73,13 @@ func Verify(ctx context.Context, old, dst *sql.DB) (*Report, error) {
 	type uRow struct {
 		tenant, username, password, role string
 		status                           bool
+		detail                           string // display, picture, comment and creator, joined
 	}
 	gotU := map[string]uRow{}
-	if err := scan(ctx, dst, `SELECT id, tenant_id, username, password, role, status FROM users`, func(r *sql.Rows) error {
+	if err := scan(ctx, dst, `SELECT id, tenant_id, username, password, role, status, concat_ws('|', display, pic, comment, created_by) FROM users WHERE deleted_at IS NULL`, func(r *sql.Rows) error {
 		var id string
 		var u uRow
-		if err := r.Scan(&id, &u.tenant, &u.username, &u.password, &u.role, &u.status); err != nil {
+		if err := r.Scan(&id, &u.tenant, &u.username, &u.password, &u.role, &u.status, &u.detail); err != nil {
 			return err
 		}
 		gotU[id] = u
@@ -102,14 +104,42 @@ func Verify(ctx context.Context, old, dst *sql.DB) (*Report, error) {
 			rep.problem("user %s (%s) missing", u.ID, u.Username)
 			continue
 		}
-		if g.tenant != u.TenantID || g.username != u.Username || g.role != u.Role || g.status != u.Status {
-			rep.problem("user %s differs: have tenant=%s username=%s role=%s status=%v, want tenant=%s username=%s role=%s status=%v", u.ID, g.tenant, g.username, g.role, g.status, u.TenantID, u.Username, u.Role, u.Status)
+		if g.tenant != u.TenantID || g.username != u.Username || g.role != u.Role || g.status != u.Status || g.detail != nullJoin(u.Display, u.Pic, u.Comment, u.CreatedBy) {
+			rep.problem("user %s differs: have tenant=%s username=%s role=%s status=%v, want tenant=%s username=%s role=%s status=%v (or display, picture, comment or creator differs)", u.ID, g.tenant, g.username, g.role, g.status, u.TenantID, u.Username, u.Role, u.Status)
 		}
 		if g.password != u.Password {
 			rep.problem("user %s (%s) password hash differs", u.ID, u.Username)
 		}
 		if l := links[u.ID]; len(l) != 1 || l[0] != u.DepartmentID {
 			rep.problem("user %s memberships are %v, want [%s]", u.ID, l, u.DepartmentID)
+		}
+	}
+
+	// The other direction: rows that came from the old database and are live here although it
+	// no longer has them. A row created here (legacy_origin = false) is never an extra.
+	inSource := map[string]map[string]bool{"tenants": {}, "departments": {}, "users": {}}
+	for _, t := range s.Tenants {
+		inSource["tenants"][t.ID] = true
+	}
+	for _, d := range s.Departments {
+		inSource["departments"][d.ID] = true
+	}
+	for _, u := range s.Users {
+		inSource["users"][u.ID] = true
+	}
+	for _, table := range []string{"tenants", "departments", "users"} {
+		table := table
+		if err := scan(ctx, dst, `SELECT id FROM `+table+` WHERE legacy_origin AND deleted_at IS NULL`, func(r *sql.Rows) error {
+			var id string
+			if err := r.Scan(&id); err != nil {
+				return err
+			}
+			if !inSource[table][id] {
+				rep.problem("%s %s is not in the old database any more", table, id)
+			}
+			return nil
+		}); err != nil {
+			return nil, err
 		}
 	}
 
@@ -134,6 +164,22 @@ func Verify(ctx context.Context, old, dst *sql.DB) (*Report, error) {
 		rep.problem("%d audit logs missing", missing)
 	}
 	return rep, nil
+}
+
+// nullJoin joins values the way concat_ws('|', ...) does: a NULL is skipped, not empty.
+func nullJoin(vals ...sql.NullString) string {
+	out, first := "", true
+	for _, v := range vals {
+		if !v.Valid {
+			continue
+		}
+		if !first {
+			out += "|"
+		}
+		out += v.String
+		first = false
+	}
+	return out
 }
 
 func scan(ctx context.Context, db *sql.DB, query string, each func(*sql.Rows) error) error {

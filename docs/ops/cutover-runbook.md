@@ -68,12 +68,32 @@ if both URLs are identical. It is safe to re-run: it upserts by the old IDs and 
 numbers, password hashes, ward → department membership and audit history (old entity names `WARD`
 and `HOSPITAL` stay as history).
 
+### 3a. Keep it in step until cutover
+
+After the first import, apply `sync-legacy-deploy.yaml` (GitOps repository): a single-replica
+Deployment running `./sync-legacy` (ADR 0007). It reads `SOURCE_DATABASE_URL` (from the same
+Secret, `authentication-legacy-db`) and `DATABASE_URL`, syncs new and changed rows within seconds,
+and soft-deletes what was deleted in the old database within `SYNC_RECONCILE_INTERVAL` (2 minutes).
+Watch its logs (Loki, `sync cycle` lines) and the quarantine list:
+
+```sql
+SELECT entity, id, reason, attempts, last_seen FROM sync_errors ORDER BY last_seen DESC;
+SELECT name, watermark, heartbeat_at FROM sync_state;  -- 'cycle' heartbeat should be seconds old
+```
+
+A row in `sync_errors` is a source row the new schema cannot hold; fix it in the old database
+and it applies on the next pass. Empty before the freeze.
+
 ## 4. Freeze and switch (target: minutes)
 
 1. **Announce** the window. Gateway owner makes the **old** version reject writes
    (`POST/PUT/PATCH/DELETE` on `/auth/*`); logins keep working if possible (they only read, but
    note that a write-freeze also stops registrations).
-2. **Final import**, then **`--verify`**. Do not continue unless verify prints no problems.
+2. **Final sync**, then **`--verify`**: with the old writes refused, run `./sync-legacy --once`
+   (a full pass; it exits non-zero while anything is quarantined) and then `./sync-legacy --verify`
+   (or the `import-legacy` Job as before when the sync was never deployed). Do not continue unless
+   verify prints no problems. Then **scale the sync Deployment to 0** and keep it there: after the
+   switch the new version owns the data and the sync would overwrite it.
 3. Label overrides, if any: `PUT /auth/tenant/:id/labels` (as SUPER/SERVICE).
 4. Set `RABBITMQ` on v2: uncomment the `RABBITMQ` block in `deploy-v2.yaml` (GitOps repository,
    from the `rabbitmq-config` ConfigMap) and push; Argo CD rolls the pods.

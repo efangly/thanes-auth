@@ -28,12 +28,12 @@ func Import(ctx context.Context, old, dst *sql.DB) (*Report, error) {
 
 	for _, t := range s.Tenants {
 		if _, err := tx.ExecContext(ctx, `
-INSERT INTO tenants (id, seq, name, kind, legacy, hidden, address, tel, contact_name, contact_tel, latitude, longitude, pic, created_at, updated_at)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+INSERT INTO tenants (id, seq, name, kind, legacy, hidden, address, tel, contact_name, contact_tel, latitude, longitude, pic, created_at, updated_at, legacy_origin)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,true)
 ON CONFLICT (id) DO UPDATE SET seq=EXCLUDED.seq, name=EXCLUDED.name, kind=EXCLUDED.kind, legacy=EXCLUDED.legacy,
   hidden=EXCLUDED.hidden, address=EXCLUDED.address, tel=EXCLUDED.tel, contact_name=EXCLUDED.contact_name,
   contact_tel=EXCLUDED.contact_tel, latitude=EXCLUDED.latitude, longitude=EXCLUDED.longitude, pic=EXCLUDED.pic,
-  updated_at=EXCLUDED.updated_at`,
+  updated_at=EXCLUDED.updated_at, legacy_origin=true`,
 			t.ID, t.Seq, t.Name, t.Kind, t.Legacy, t.Hidden, t.Address, t.Tel, t.ContactName, t.ContactTel, t.Lat, t.Lng, t.Pic, t.CreatedAt, t.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("import tenant %s: %w", t.ID, err)
 		}
@@ -41,10 +41,10 @@ ON CONFLICT (id) DO UPDATE SET seq=EXCLUDED.seq, name=EXCLUDED.name, kind=EXCLUD
 	}
 	for _, d := range s.Departments {
 		if _, err := tx.ExecContext(ctx, `
-INSERT INTO departments (id, seq, tenant_id, name, legacy, created_at, updated_at)
-VALUES ($1,$2,$3,$4,$5,$6,$7)
+INSERT INTO departments (id, seq, tenant_id, name, legacy, created_at, updated_at, legacy_origin)
+VALUES ($1,$2,$3,$4,$5,$6,$7,true)
 ON CONFLICT (id) DO UPDATE SET seq=EXCLUDED.seq, tenant_id=EXCLUDED.tenant_id, name=EXCLUDED.name,
-  legacy=EXCLUDED.legacy, updated_at=EXCLUDED.updated_at`,
+  legacy=EXCLUDED.legacy, updated_at=EXCLUDED.updated_at, legacy_origin=true`,
 			d.ID, d.Seq, d.TenantID, d.Name, d.Legacy, d.CreatedAt, d.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("import department %s: %w", d.ID, err)
 		}
@@ -52,11 +52,11 @@ ON CONFLICT (id) DO UPDATE SET seq=EXCLUDED.seq, tenant_id=EXCLUDED.tenant_id, n
 	}
 	for _, u := range s.Users {
 		if _, err := tx.ExecContext(ctx, `
-INSERT INTO users (id, tenant_id, username, password, status, role, display, pic, comment, created_by, created_at, updated_at)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+INSERT INTO users (id, tenant_id, username, password, status, role, display, pic, comment, created_by, created_at, updated_at, legacy_origin)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,true)
 ON CONFLICT (id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id, username=EXCLUDED.username, password=EXCLUDED.password,
   status=EXCLUDED.status, role=EXCLUDED.role, display=EXCLUDED.display, pic=EXCLUDED.pic, comment=EXCLUDED.comment,
-  created_by=EXCLUDED.created_by, updated_at=EXCLUDED.updated_at`,
+  created_by=EXCLUDED.created_by, updated_at=EXCLUDED.updated_at, legacy_origin=true`,
 			u.ID, u.TenantID, u.Username, u.Password, u.Status, u.Role, u.Display, u.Pic, u.Comment, u.CreatedBy, u.CreatedAt, u.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("import user %s: %w", u.ID, err)
 		}

@@ -33,6 +33,14 @@ applied at startup (`database.Migrate`, guarded by an advisory lock). This versi
 beside the old hospital/ward one on its own database (ADR 0004). RabbitMQ and the upload service are optional — the adapters
 degrade to no-ops with a warning when unconfigured.
 
+`cmd/sync-legacy` keeps the new database equal to the old one until cutover, one way (ADR 0007):
+polling by watermark plus a full pass that soft-deletes what the old database dropped, bad rows
+quarantined in `sync_errors`, audited as actor `sync-legacy`, single-replica Deployment
+(`sync-legacy-deploy.yaml` in the GitOps repository). It reads `SOURCE_DATABASE_URL` (falls back to
+`LEGACY_DATABASE_URL`) and shares its mapping with `import-legacy` in `internal/legacyimport`. Rows
+from the old database carry `legacy_origin`; only those are ever deleted by it. It overwrites edits
+to synced rows, so it must be stopped before the new version takes real writes.
+
 Two operator tools live in `cmd/`: `import-legacy` (copies the old hospital/ward database
 into this one, re-runnable, `--verify` compares them; ADR 0004) and `purge` (really deletes
 records soft-deleted longer than `SOFT_DELETE_RETENTION`, default 365d, with their pictures;
@@ -47,7 +55,7 @@ same vet/gofmt/test, then it builds and pushes the Docker image and rewrites the
 `deploy-v2.yaml`, `purge-cronjob.yaml` and `import-legacy-job.yaml` in the **GitOps repository**
 (`GITOPS_REPO` / `GITOPS_PATH` in `main.yaml`, pushed with the `GITOPS_TOKEN` secret). The
 Kubernetes manifests no longer live in this repository. Bump `IMAGE_NAME` in `main.yaml` for a release
-(pushing an existing tag overwrites it). The image also contains `import-legacy`, `purge` and `bootstrap`.
+(pushing an existing tag overwrites it). The image also contains `import-legacy`, `sync-legacy`, `purge` and `bootstrap`.
 `cmd/bootstrap --username <name> [--tenant siamatic]` creates the first SUPER user and a **hidden** tenant (only
 SUPER sees a hidden tenant); it asks for the password without echo and refuses once any SUPER exists.
 Deployment, cutover and rollback: `docs/ops/cutover-runbook.md`; security mapping:
