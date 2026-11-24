@@ -10,7 +10,7 @@ jobs:
 
     runs-on: ubuntu-latest
     env:
-      IMAGE_NAME: siamatic/smtrack-auth-service:3.0.0
+      IMAGE_NAME: siamatic/smtrack-auth-service:3.0.1
       # The Kubernetes manifests live in a separate GitOps repository; this job
       # rewrites the image tag there after a successful push.
       # Needs the repository secret GITOPS_TOKEN: a token with contents:write
