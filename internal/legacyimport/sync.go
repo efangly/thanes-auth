@@ -546,6 +546,13 @@ func (c *cycle) applyUsers(ctx context.Context) error {
 		if _, bad := c.snap.Bad["user:"+u.ID]; bad {
 			continue
 		}
+		// A ward that could not be applied in this cycle (for example its seq is held by another
+		// department) is not in the new database, so the user cannot be linked to it. Quarantine
+		// the user with the ward instead of letting the membership insert fail the whole cycle.
+		if c.failed[rowKey{"department", u.DepartmentID}] {
+			c.quarantine("user", u.ID, fmt.Errorf("user %s (%s) belongs to ward %s, which could not be applied", u.ID, u.Username, u.DepartmentID))
+			continue
+		}
 		var changed bool
 		var purged string
 		rowErr, fatal := c.try(ctx, func() error {

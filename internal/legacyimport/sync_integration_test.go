@@ -116,6 +116,25 @@ func TestSync(t *testing.T) {
 	assert.Equal(t, 1, count(`SELECT count(*) FROM departments WHERE id='w9'`))
 	assert.Equal(t, 1, count(`SELECT count(*) FROM users WHERE id='u6'`))
 
+	// A ward whose seq is held by a department made in the new database cannot be applied. It and
+	// its user are quarantined and the cycle still succeeds; they apply once the clash is gone.
+	execNew(`INSERT INTO departments (id, seq, tenant_id, name) VALUES ('v2-clash', 70, 'h1', 'Clash')`)
+	exec(`INSERT INTO "Wards" ("id","wardName","wardSeq","type","hosId","createAt","updateAt") VALUES ('w10','Seq Clash',70,'NEW','h1',now(),now())`)
+	exec(`INSERT INTO "Users" ("id","wardId","username","password","role","createAt","updateAt") VALUES ('u10','w10','heidi','$2a$10$z','USER',now(),now())`)
+	res = cycle(true)
+	assert.Equal(t, 2, res.Quarantined)
+	assert.Equal(t, 1, count(`SELECT count(*) FROM sync_errors WHERE entity='department' AND id='w10'`))
+	assert.Equal(t, 1, count(`SELECT count(*) FROM sync_errors WHERE entity='user' AND id='u10'`))
+	assert.Zero(t, count(`SELECT count(*) FROM users WHERE id='u10'`))
+	execNew(`DELETE FROM departments WHERE id='v2-clash'`)
+	res = cycle(true)
+	assert.Zero(t, res.Quarantined)
+	assert.Zero(t, count(`SELECT count(*) FROM sync_errors`))
+	assert.Equal(t, 1, count(`SELECT count(*) FROM user_departments WHERE user_id='u10' AND department_id='w10'`))
+	exec(`DELETE FROM "Users" WHERE "id"='u10'`)
+	exec(`DELETE FROM "Wards" WHERE "id"='w10'`)
+	cycle(true)
+
 	// What was created in the new database is never deleted for being absent from the old one.
 	execNew(`INSERT INTO users (id, tenant_id, username, password, role) VALUES ('v2-only','h1','v2admin','x','ADMIN')`)
 	cycle(true)
