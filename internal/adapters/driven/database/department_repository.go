@@ -30,7 +30,7 @@ func (r *departmentRepository) Create(ctx context.Context, department *domain.De
 
 func (r *departmentRepository) FindAll(ctx context.Context, filter ports.DepartmentFilter) ([]domain.Department, error) {
 	var models []departmentModel
-	query := r.db.WithContext(ctx).Preload("Tenant").Order("departments.seq ASC")
+	query := r.db.WithContext(ctx).Preload("Tenant.Profile").Order("departments.seq ASC")
 
 	if filter.TenantID != "" {
 		query = query.Where("departments.tenant_id = ?", filter.TenantID)
@@ -57,11 +57,11 @@ func (r *departmentRepository) FindAll(ctx context.Context, filter ports.Departm
 }
 
 func (r *departmentRepository) FindByID(ctx context.Context, id string) (*domain.Department, error) {
-	return r.findOne(r.db.WithContext(ctx).Preload("Tenant").Where("departments.id = ?", id))
+	return r.findOne(r.db.WithContext(ctx).Preload("Tenant.Profile").Where("departments.id = ?", id))
 }
 
 func (r *departmentRepository) FindAnyByID(ctx context.Context, id string) (*domain.Department, error) {
-	return r.findOne(r.db.WithContext(ctx).Unscoped().Preload("Tenant").Where("departments.id = ?", id))
+	return r.findOne(r.db.WithContext(ctx).Unscoped().Preload("Tenant.Profile").Where("departments.id = ?", id))
 }
 
 func (r *departmentRepository) findOne(query *gorm.DB) (*domain.Department, error) {

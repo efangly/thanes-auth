@@ -51,6 +51,15 @@ func TestPostgres_MigrateTwiceAndRoundTrip(t *testing.T) {
 
 	d1, err := depts.Create(ctx, &domain.Department{ID: "d1", TenantID: "t1", Name: "QC"})
 	require.NoError(t, err)
+	// a department's embedded tenant carries the tenant's own labels
+	one, err := depts.FindByID(ctx, "d1")
+	require.NoError(t, err)
+	assert.Equal(t, "ห้องแล็บ", one.Tenant.Labels[domain.LabelTenant]["th"])
+	listed, err := depts.FindAll(ctx, ports.DepartmentFilter{TenantID: "t1"})
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.Equal(t, "ห้องแล็บ", listed[0].Tenant.Labels[domain.LabelTenant]["th"])
+
 	taken, err := depts.NameTaken(ctx, "t1", "QC", "")
 	require.NoError(t, err)
 	assert.True(t, taken)
