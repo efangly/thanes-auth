@@ -13,6 +13,8 @@ type Actor struct {
 	TenantKind    TenantKind
 	DepartmentIDs []string
 	Permissions   []string
+	// Products are the products the user may open; their backends enforce it (ADR 0008).
+	Products []Product
 }
 
 // IsAdminTier reports whether the actor may act on records belonging to other

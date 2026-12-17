@@ -34,6 +34,7 @@ type LoginResponse struct {
 	Tier          domain.Tier       `json:"tier"`
 	TenantKind    domain.TenantKind `json:"tenantKind"`
 	Permissions   []string          `json:"permissions"`
+	Products      []domain.Product  `json:"products"`
 	Pic           *string           `json:"pic"`
 }
 
@@ -50,6 +51,7 @@ func FromLoginResult(r *ports.LoginResult) LoginResponse {
 		Tier:          r.Tier,
 		TenantKind:    r.TenantKind,
 		Permissions:   nonNil(r.Permissions),
+		Products:      nonNil(r.Products),
 		Pic:           r.Pic,
 	}
 }

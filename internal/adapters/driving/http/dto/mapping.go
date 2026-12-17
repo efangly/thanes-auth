@@ -36,6 +36,7 @@ type TenantResponse struct {
 	Longitude   *string              `json:"longitude"`
 	Pic         *string              `json:"pic"`
 	Labels      domain.Labels        `json:"labels"`
+	Products    []domain.Product     `json:"products"`
 	Departments []DepartmentResponse `json:"departments"`
 	CreatedAt   time.Time            `json:"createdAt"`
 	UpdatedAt   time.Time            `json:"updatedAt"`
@@ -115,6 +116,7 @@ func FromTenant(t *domain.Tenant) TenantResponse {
 		Address: t.Address, Tel: t.Tel, ContactName: t.ContactName, ContactTel: t.ContactTel,
 		Latitude: t.Latitude, Longitude: t.Longitude, Pic: t.Pic,
 		Labels:      t.EffectiveLabels(),
+		Products:    nonNil(t.Products),
 		Departments: FromDepartments(t.Departments),
 		CreatedAt:   t.CreatedAt, UpdatedAt: t.UpdatedAt, DeletedAt: t.DeletedAt,
 	}

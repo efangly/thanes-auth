@@ -94,13 +94,14 @@ func (m *mockUserService) AccessReport(ctx context.Context, caller *domain.Actor
 }
 
 type mockTenantService struct {
-	CreateFn       func(ctx context.Context, tenant *domain.Tenant, file *domain.File, caller *domain.Actor) (*domain.Tenant, error)
-	FindAllFn      func(ctx context.Context, caller *domain.Actor) ([]domain.Tenant, error)
-	FindOneFn      func(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
-	UpdateFn       func(ctx context.Context, id string, data domain.TenantPatch, file *domain.File, caller *domain.Actor) (*domain.Tenant, error)
-	UpdateLabelsFn func(ctx context.Context, id string, labels domain.Labels, caller *domain.Actor) (*domain.Tenant, error)
-	RemoveFn       func(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
-	RestoreFn      func(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
+	CreateFn         func(ctx context.Context, tenant *domain.Tenant, file *domain.File, caller *domain.Actor) (*domain.Tenant, error)
+	FindAllFn        func(ctx context.Context, caller *domain.Actor) ([]domain.Tenant, error)
+	FindOneFn        func(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
+	UpdateFn         func(ctx context.Context, id string, data domain.TenantPatch, file *domain.File, caller *domain.Actor) (*domain.Tenant, error)
+	UpdateProductsFn func(ctx context.Context, id string, products []domain.Product, caller *domain.Actor) (*domain.Tenant, error)
+	UpdateLabelsFn   func(ctx context.Context, id string, labels domain.Labels, caller *domain.Actor) (*domain.Tenant, error)
+	RemoveFn         func(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
+	RestoreFn        func(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
 }
 
 func (m *mockTenantService) Create(ctx context.Context, tenant *domain.Tenant, file *domain.File, caller *domain.Actor) (*domain.Tenant, error) {
@@ -114,6 +115,9 @@ func (m *mockTenantService) FindOne(ctx context.Context, id string, caller *doma
 }
 func (m *mockTenantService) Update(ctx context.Context, id string, data domain.TenantPatch, file *domain.File, caller *domain.Actor) (*domain.Tenant, error) {
 	return m.UpdateFn(ctx, id, data, file, caller)
+}
+func (m *mockTenantService) UpdateProducts(ctx context.Context, id string, products []domain.Product, caller *domain.Actor) (*domain.Tenant, error) {
+	return m.UpdateProductsFn(ctx, id, products, caller)
 }
 func (m *mockTenantService) UpdateLabels(ctx context.Context, id string, labels domain.Labels, caller *domain.Actor) (*domain.Tenant, error) {
 	return m.UpdateLabelsFn(ctx, id, labels, caller)

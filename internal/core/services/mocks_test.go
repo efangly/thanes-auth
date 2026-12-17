@@ -230,15 +230,16 @@ func (m *mockDepartmentRepo) Restore(ctx context.Context, id string) (*domain.De
 
 // --- Mock TenantRepository ---
 type mockTenantRepo struct {
-	CreateFn      func(ctx context.Context, tenant *domain.Tenant) (*domain.Tenant, error)
-	FindAllFn     func(ctx context.Context, filter ports.TenantFilter) ([]domain.Tenant, error)
-	FindByIDFn    func(ctx context.Context, id string) (*domain.Tenant, error)
-	FindAnyByIDFn func(ctx context.Context, id string) (*domain.Tenant, error)
-	HasMembersFn  func(ctx context.Context, id string) (bool, error)
-	UpdateFn      func(ctx context.Context, id string, data domain.TenantPatch) (*domain.Tenant, error)
-	SaveLabelsFn  func(ctx context.Context, id string, labels domain.Labels) error
-	DeleteFn      func(ctx context.Context, id string, deletedBy string) (*domain.Tenant, error)
-	RestoreFn     func(ctx context.Context, id string) (*domain.Tenant, error)
+	CreateFn       func(ctx context.Context, tenant *domain.Tenant) (*domain.Tenant, error)
+	FindAllFn      func(ctx context.Context, filter ports.TenantFilter) ([]domain.Tenant, error)
+	FindByIDFn     func(ctx context.Context, id string) (*domain.Tenant, error)
+	FindAnyByIDFn  func(ctx context.Context, id string) (*domain.Tenant, error)
+	HasMembersFn   func(ctx context.Context, id string) (bool, error)
+	UpdateFn       func(ctx context.Context, id string, data domain.TenantPatch) (*domain.Tenant, error)
+	SaveLabelsFn   func(ctx context.Context, id string, labels domain.Labels) error
+	SaveProductsFn func(ctx context.Context, id string, products []domain.Product, by string) error
+	DeleteFn       func(ctx context.Context, id string, deletedBy string) (*domain.Tenant, error)
+	RestoreFn      func(ctx context.Context, id string) (*domain.Tenant, error)
 }
 
 func (m *mockTenantRepo) Create(ctx context.Context, t *domain.Tenant) (*domain.Tenant, error) {
@@ -267,6 +268,9 @@ func (m *mockTenantRepo) Update(ctx context.Context, id string, data domain.Tena
 }
 func (m *mockTenantRepo) SaveLabels(ctx context.Context, id string, labels domain.Labels) error {
 	return m.SaveLabelsFn(ctx, id, labels)
+}
+func (m *mockTenantRepo) SaveProducts(ctx context.Context, id string, products []domain.Product, by string) error {
+	return m.SaveProductsFn(ctx, id, products, by)
 }
 func (m *mockTenantRepo) Delete(ctx context.Context, id string, deletedBy string) (*domain.Tenant, error) {
 	return m.DeleteFn(ctx, id, deletedBy)

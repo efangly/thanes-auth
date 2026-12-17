@@ -146,6 +146,9 @@ These were bugs once. Do not regress them.
   a role or permission still in use (soft-deleted users included) cannot be removed, a role's
   tier never changes, and a tenant's kind cannot change while a held role would vanish or change
   tier (`tenantService.checkKindChange`).
+- **Products are per tenant** (ADR 0008): `tenant_products`, changed only by SUPER/SERVICE through
+  `PUT /auth/tenant/:id/products`. The token's `products` is always present (`[]` when none),
+  because product backends answer 403 to a list without them and 401 to a missing claim.
 - **Tenant scope is enforced in the services.** The ADMIN tier may only read, change
   or place users in their own tenant (`canAdminTenant` in `core/services/scope.go`);
   `FindOne` for tenants and departments mirrors the matching `build*Filter` listing

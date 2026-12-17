@@ -182,6 +182,7 @@ func (s *authService) Login(ctx context.Context, user *domain.User) (*ports.Logi
 		Tier:          actor.Tier,
 		TenantKind:    actor.TenantKind,
 		Permissions:   actor.Permissions,
+		Products:      actor.Products,
 		Pic:           user.Pic,
 	}, nil
 }
@@ -315,7 +316,7 @@ func (s *authService) checkNotRevoked(ctx context.Context, claims *ports.Refresh
 	return nil
 }
 
-// actorFor is the identity a user's tokens carry, with the tier and
+// actorFor is the identity a user's tokens carry, with the tier, products and
 // permissions its role has for the kind of its tenant. A role the catalogue no
 // longer knows signs in as GUEST with no permissions: it fails closed.
 func (s *authService) actorFor(ctx context.Context, user *domain.User) (domain.Actor, error) {
@@ -326,6 +327,7 @@ func (s *authService) actorFor(ctx context.Context, user *domain.User) (domain.A
 		TenantID:      user.TenantID,
 		DepartmentIDs: user.LinkedDepartmentIDs(),
 		Permissions:   []string{},
+		Products:      domain.ProductsFor(domain.TierGuest, user.Tenant),
 	}
 	if user.Display != nil {
 		actor.Name = *user.Display
@@ -342,5 +344,6 @@ func (s *authService) actorFor(ctx context.Context, user *domain.User) (domain.A
 		return actor, nil
 	}
 	actor.Tier, actor.Permissions = def.Tier, def.Permissions
+	actor.Products = domain.ProductsFor(def.Tier, user.Tenant)
 	return actor, nil
 }

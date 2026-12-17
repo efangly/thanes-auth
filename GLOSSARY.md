@@ -34,6 +34,12 @@ A tenant that only SUPER can see, used internally for testing. It cannot be chos
 registering.
 _Avoid_: Development hospital, test tenant, sandbox
 
+**Product**:
+A system of the platform with its own backend that a tenant may or may not use: `smtrack`,
+`legacy` or `tlog`. Enabled per tenant by SUPER or SERVICE; the product's own backend enforces it.
+The product `legacy` is not the **Legacy** flag below.
+_Avoid_: Module, feature, plan, permission
+
 **Legacy**:
 A flag on a tenant or department that was migrated from the earlier hospital/ward model and
 still has its devices managed by the legacy service.

@@ -30,6 +30,8 @@ type Tenant struct {
 	// Labels is the tenant's own label profile, as stored. Use EffectiveLabels
 	// for what a client should display.
 	Labels Labels
+	// Products the tenant may use, in the order of AllProducts.
+	Products []Product
 	// Departments is filled by reads that load them.
 	Departments []Department
 }

@@ -82,6 +82,10 @@ func (s stubTenantService) Update(context.Context, string, domain.TenantPatch, *
 	s.rec.called = true
 	return &domain.Tenant{}, nil
 }
+func (s stubTenantService) UpdateProducts(context.Context, string, []domain.Product, *domain.Actor) (*domain.Tenant, error) {
+	s.rec.called = true
+	return &domain.Tenant{}, nil
+}
 func (s stubTenantService) UpdateLabels(context.Context, string, domain.Labels, *domain.Actor) (*domain.Tenant, error) {
 	s.rec.called = true
 	return &domain.Tenant{}, nil
@@ -253,6 +257,7 @@ func TestRouter_MutatingRoutes_RequireTheirRoles(t *testing.T) {
 		{http.MethodPost, "/auth/tenant", `{"name":"T"}`, system},
 		{http.MethodPut, "/auth/tenant/T1", `{"name":"renamed"}`, system},
 		{http.MethodPut, "/auth/tenant/T1/labels", `{"labels":{"tenant":{"en":"Plant"}}}`, tenantAdmin},
+		{http.MethodPut, "/auth/tenant/T1/products", `{"products":["tlog"]}`, system},
 		{http.MethodDelete, "/auth/tenant/T1", "", []domain.Role{domain.RoleSuper}},
 		{http.MethodPost, "/auth/tenant/T1/restore", "", []domain.Role{domain.RoleSuper}},
 		{http.MethodPost, "/auth/department", `{"name":"D","tenantId":"T1"}`, system},

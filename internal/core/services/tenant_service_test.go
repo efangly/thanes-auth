@@ -161,6 +161,48 @@ func TestTenantService_UpdateLabels(t *testing.T) {
 	}
 }
 
+func TestTenantService_UpdateProducts(t *testing.T) {
+	const denied = "you cannot change the products of a tenant"
+	tests := []struct {
+		name    string
+		caller  *domain.Actor
+		in      []domain.Product
+		want    []domain.Product
+		wantErr string
+	}{
+		{"SUPER, normalized", superCaller, []domain.Product{"tlog", "smtrack", "tlog"}, []domain.Product{"smtrack", "tlog"}, ""},
+		{"SERVICE", actor(domain.RoleService, ""), []domain.Product{"legacy"}, []domain.Product{"legacy"}, ""},
+		{"empty removes all", superCaller, []domain.Product{}, []domain.Product{}, ""},
+		{"ADMIN of the tenant", actor(domain.RoleAdmin, "T1"), []domain.Product{"tlog"}, nil, denied},
+		{"USER of the tenant", actor(domain.RoleUser, "T1"), []domain.Product{"tlog"}, nil, denied},
+		{"ADMIN of another tenant", actor(domain.RoleAdmin, "T2"), []domain.Product{"tlog"}, nil, "tenant not found"},
+		{"unknown product", superCaller, []domain.Product{"smtrack", "nope"}, nil, "invalid product: nope"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var saved []domain.Product
+			repo := &mockTenantRepo{
+				FindByIDFn: tenantsExist,
+				SaveProductsFn: func(_ context.Context, _ string, p []domain.Product, by string) error {
+					assert.Equal(t, tt.caller.ID, by)
+					saved = p
+					return nil
+				},
+			}
+			svc, cache, _, _ := newTestTenantService(repo)
+
+			_, err := svc.UpdateProducts(context.Background(), "T1", tt.in, tt.caller)
+			assert.Equal(t, tt.want, saved)
+			if tt.wantErr != "" {
+				assert.EqualError(t, err, tt.wantErr)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Subset(t, cache.deleted, []string{"tenant", "department", "user"})
+		})
+	}
+}
+
 func TestLabels_WithDefaults(t *testing.T) {
 	own := domain.Labels{"department": {"th": "สายการผลิต", "en": "Line"}}
 	got := own.WithDefaults(domain.TenantKindFactory)

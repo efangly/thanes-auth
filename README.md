@@ -85,6 +85,7 @@ A tenant is a hospital, laboratory, factory, clinic, pharmacy or other organisat
 | `GET` | `/auth/tenant/:id` | Get tenant (with label profile and departments) | Any authenticated |
 | `PUT` | `/auth/tenant/:id` | Update tenant | SUPER, SERVICE |
 | `PUT` | `/auth/tenant/:id/labels` | Set the tenant's own names for "tenant" and "department" per language | SUPER, SERVICE, own tenant's ADMIN tier |
+| `PUT` | `/auth/tenant/:id/products` | Replace the products the tenant may use (`smtrack`, `legacy`, `tlog`) | SUPER, SERVICE |
 | `DELETE` | `/auth/tenant/:id` | Soft delete (only when it has no users or departments) | SUPER |
 | `POST` | `/auth/tenant/:id/restore` | Restore | SUPER |
 

@@ -95,6 +95,7 @@ and it applies on the next pass. Empty before the freeze.
    verify prints no problems. Then **scale the sync Deployment to 0** and keep it there: after the
    switch the new version owns the data and the sync would overwrite it.
 3. Label overrides, if any: `PUT /auth/tenant/:id/labels` (as SUPER/SERVICE).
+   Then fill the tenants' products again (`tenant-products-backfill.md`); a tenant without any is locked out.
 4. Set `RABBITMQ` on v2: uncomment the `RABBITMQ` block in `deploy-v2.yaml` (GitOps repository,
    from the `rabbitmq-config` ConfigMap) and push; Argo CD rolls the pods.
 5. Gateway owner points the `/auth` backend at the `authentication-v2` Service; frontend and

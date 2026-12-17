@@ -83,6 +83,8 @@ type TenantRepository interface {
 	Update(ctx context.Context, id string, patch domain.TenantPatch) (*domain.Tenant, error)
 	// SaveLabels replaces the tenant's label profile.
 	SaveLabels(ctx context.Context, id string, labels domain.Labels) error
+	// SaveProducts replaces the products a tenant may use.
+	SaveProducts(ctx context.Context, id string, products []domain.Product, by string) error
 	Delete(ctx context.Context, id string, deletedBy string) (*domain.Tenant, error)
 	Restore(ctx context.Context, id string) (*domain.Tenant, error)
 }

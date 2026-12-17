@@ -59,6 +59,12 @@ func TestSync(t *testing.T) {
 	assert.False(t, cycle(false).Changed())
 	assert.False(t, cycle(true).Changed())
 
+	// Products belong to the new database: an update of the synced tenant leaves them alone.
+	execNew(`INSERT INTO tenant_products (tenant_id, product) VALUES ('h1','smtrack')`)
+	exec(`UPDATE "Hospitals" SET "hosName"='Renamed', "updateAt"=now() WHERE "id"='h1'`)
+	assert.Equal(t, 1, cycle(false).Updated)
+	assert.Equal(t, 1, count(`SELECT count(*) FROM tenant_products WHERE tenant_id='h1' AND product='smtrack'`))
+
 	// An update arrives through the watermark, and a password change is audited without the hash.
 	exec(`UPDATE "Users" SET "display"='Alice', "updateAt"=now() WHERE "id"='u1'`)
 	exec(`UPDATE "Users" SET "password"='$2a$10$changed', "updateAt"=now() WHERE "id"='u2'`)

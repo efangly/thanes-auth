@@ -49,6 +49,16 @@ func TestPostgres_MigrateTwiceAndRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ห้องแล็บ", got.Labels[domain.LabelTenant]["th"])
 
+	// products are replaced as a set, and one that stays keeps its enabled_at
+	require.NoError(t, tenants.SaveProducts(ctx, "t1", []domain.Product{domain.ProductSMtrack, domain.ProductLegacy}, "op1"))
+	require.NoError(t, tenants.SaveProducts(ctx, "t1", []domain.Product{domain.ProductLegacy, domain.ProductTlog}, "op2"))
+	got, err = tenants.FindByID(ctx, "t1")
+	require.NoError(t, err)
+	assert.Equal(t, []domain.Product{domain.ProductLegacy, domain.ProductTlog}, got.Products)
+	var keptBy string
+	require.NoError(t, sqlDB.QueryRowContext(ctx, `SELECT enabled_by FROM tenant_products WHERE tenant_id='t1' AND product='legacy'`).Scan(&keptBy))
+	assert.Equal(t, "op1", keptBy)
+
 	d1, err := depts.Create(ctx, &domain.Department{ID: "d1", TenantID: "t1", Name: "QC"})
 	require.NoError(t, err)
 	// a department's embedded tenant carries the tenant's own labels
@@ -70,6 +80,7 @@ func TestPostgres_MigrateTwiceAndRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, found.Departments, 1)
 	assert.Equal(t, "Lab A", found.Tenant.Name)
+	assert.Equal(t, []domain.Product{domain.ProductLegacy, domain.ProductTlog}, found.Tenant.Products, "tokens read the products from here")
 
 	// last login is stamped without counting as an edit
 	before := found.UpdatedAt

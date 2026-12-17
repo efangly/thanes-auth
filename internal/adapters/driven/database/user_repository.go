@@ -22,10 +22,11 @@ func NewUserRepository(db *gorm.DB) ports.UserRepository {
 }
 
 // withRelations loads what a user read returns: its tenant (with the label
-// profile) and its live departments.
+// profile and products) and its live departments.
 func withRelations(db *gorm.DB) *gorm.DB {
 	return db.
 		Preload("Tenant.Profile").
+		Preload("Tenant.Products").
 		Preload("Departments", func(db *gorm.DB) *gorm.DB { return db.Order("departments.seq ASC") })
 }
 

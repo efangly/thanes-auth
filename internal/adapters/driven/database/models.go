@@ -35,8 +35,9 @@ type tenantModel struct {
 	DeletedAt   gorm.DeletedAt
 	DeletedBy   *string
 
-	Profile     *tenantProfileModel `gorm:"foreignKey:TenantID;references:ID"`
-	Departments []departmentModel   `gorm:"foreignKey:TenantID;references:ID"`
+	Profile     *tenantProfileModel  `gorm:"foreignKey:TenantID;references:ID"`
+	Products    []tenantProductModel `gorm:"foreignKey:TenantID;references:ID"`
+	Departments []departmentModel    `gorm:"foreignKey:TenantID;references:ID"`
 }
 
 func (tenantModel) TableName() string { return "tenants" }
@@ -49,6 +50,16 @@ type tenantProfileModel struct {
 }
 
 func (tenantProfileModel) TableName() string { return "tenant_profiles" }
+
+// tenantProductModel is one product a tenant may use (ADR 0008).
+type tenantProductModel struct {
+	TenantID  string `gorm:"column:tenant_id;primaryKey"`
+	Product   string `gorm:"column:product;primaryKey"`
+	EnabledAt time.Time
+	EnabledBy *string
+}
+
+func (tenantProductModel) TableName() string { return "tenant_products" }
 
 type departmentModel struct {
 	ID        string `gorm:"column:id;primaryKey"`
@@ -216,6 +227,13 @@ func (m tenantModel) toDomain() domain.Tenant {
 	}
 	if m.Profile != nil {
 		t.Labels = domain.Labels(m.Profile.Labels)
+	}
+	for _, known := range domain.AllProducts() {
+		for _, p := range m.Products {
+			if domain.Product(p.Product) == known {
+				t.Products = append(t.Products, known)
+			}
+		}
 	}
 	for _, d := range m.Departments {
 		t.Departments = append(t.Departments, d.toDomain())

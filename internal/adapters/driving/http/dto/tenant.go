@@ -70,3 +70,9 @@ func (r *UpdateTenantRequest) ToPatch() domain.TenantPatch {
 type UpdateLabelsRequest struct {
 	Labels domain.Labels `json:"labels" validate:"required"`
 }
+
+// UpdateProductsRequest replaces the products a tenant may use. The field is a
+// pointer so that leaving it out is an error, not "remove every product".
+type UpdateProductsRequest struct {
+	Products *[]domain.Product `json:"products" validate:"required"`
+}

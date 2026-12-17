@@ -19,6 +19,7 @@ type LoginResult struct {
 	Tier          domain.Tier
 	TenantKind    domain.TenantKind
 	Permissions   []string
+	Products      []domain.Product
 	Pic           *string
 }
 
@@ -80,6 +81,8 @@ type TenantService interface {
 	Update(ctx context.Context, id string, patch domain.TenantPatch, file *domain.File, caller *domain.Actor) (*domain.Tenant, error)
 	// UpdateLabels replaces the tenant's label profile.
 	UpdateLabels(ctx context.Context, id string, labels domain.Labels, caller *domain.Actor) (*domain.Tenant, error)
+	// UpdateProducts replaces the products a tenant may use; system-wide tiers only.
+	UpdateProducts(ctx context.Context, id string, products []domain.Product, caller *domain.Actor) (*domain.Tenant, error)
 	Remove(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
 	Restore(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error)
 }

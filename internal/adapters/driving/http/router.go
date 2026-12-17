@@ -150,6 +150,10 @@ func (r *Router) Setup() {
 		adminTier,
 		r.tenantHandler.UpdateLabels,
 	)
+	tenantGroup.Put("/:id/products",
+		systemWide,
+		r.tenantHandler.UpdateProducts,
+	)
 	tenantGroup.Delete("/:id",
 		superOnly,
 		r.tenantHandler.Remove,

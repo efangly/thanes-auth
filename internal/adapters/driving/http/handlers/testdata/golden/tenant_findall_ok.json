@@ -28,6 +28,10 @@
             "th": "โรงงาน"
           }
         },
+        "products": [
+          "smtrack",
+          "tlog"
+        ],
         "departments": [
           {
             "id": "DID-1",

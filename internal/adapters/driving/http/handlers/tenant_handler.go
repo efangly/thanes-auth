@@ -108,6 +108,23 @@ func (h *TenantHandler) UpdateLabels(c fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(dto.SuccessResponse(dto.FromTenant(result)))
 }
 
+// UpdateProducts handles replacing the products a tenant may use
+func (h *TenantHandler) UpdateProducts(c fiber.Ctx) error {
+	id := c.Params("id")
+	var req dto.UpdateProductsRequest
+	if err := c.Bind().Body(&req); err != nil {
+		return badRequest(c, err)
+	}
+	caller := getCaller(c)
+
+	result, err := h.tenantService.UpdateProducts(c.Context(), id, *req.Products, caller)
+	if err != nil {
+		return serviceError(c, fiber.StatusBadRequest, err)
+	}
+
+	return c.Status(fiber.StatusOK).JSON(dto.SuccessResponse(dto.FromTenant(result)))
+}
+
 // Remove handles tenant deletion
 func (h *TenantHandler) Remove(c fiber.Ctx) error {
 	id := c.Params("id")

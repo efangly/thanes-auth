@@ -202,6 +202,29 @@ func (s *tenantService) UpdateLabels(ctx context.Context, id string, labels doma
 	return s.FindOne(ctx, id, caller)
 }
 
+// UpdateProducts replaces the products a tenant may use. Only the system-wide
+// tiers may: a tenant's own admin would be granting itself a service.
+func (s *tenantService) UpdateProducts(ctx context.Context, id string, products []domain.Product, caller *domain.Actor) (*domain.Tenant, error) {
+	if _, err := s.visibleTenant(ctx, id, caller); err != nil {
+		return nil, err
+	}
+	if caller.Tier != domain.TierSuper && caller.Tier != domain.TierService {
+		return nil, errors.New("you cannot change the products of a tenant")
+	}
+	products, err := domain.NormalizeProducts(products)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.repo.SaveProducts(ctx, id, products, caller.ID); err != nil {
+		return nil, err
+	}
+
+	s.invalidate(ctx)
+	s.audit.Record(ctx, domain.AuditEntityTenant, domain.AuditActionUpdate, id, caller, map[string]any{"products": products})
+	return s.FindOne(ctx, id, caller)
+}
+
 // Remove soft-deletes a tenant, but only an empty one: deleting the people and
 // departments of a whole organisation must be done deliberately, one by one.
 func (s *tenantService) Remove(ctx context.Context, id string, caller *domain.Actor) (*domain.Tenant, error) {

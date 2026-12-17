@@ -70,6 +70,7 @@ func (j *jwtIssuer) sign(actor domain.Actor, typ string, ttl time.Duration, secr
 		"tenantKind":    string(actor.TenantKind),
 		"departmentIds": actor.DepartmentIDs,
 		"permissions":   nonNil(actor.Permissions),
+		"products":      nonNil(actor.Products),
 		"typ":           typ,
 		"exp":           now.Add(ttl).Unix(),
 		"iat":           now.Unix(),
@@ -98,6 +99,7 @@ func (j *jwtIssuer) VerifyAccess(token string) (*domain.Actor, error) {
 		TenantKind:    domain.TenantKind(claimString(claims, "tenantKind")),
 		DepartmentIDs: claimStrings(claims, "departmentIds"),
 		Permissions:   claimStrings(claims, "permissions"),
+		Products:      claimProducts(claims),
 	}, nil
 }
 
@@ -162,6 +164,18 @@ func claimStrings(claims jwt.MapClaims, key string) []string {
 	return out
 }
 
+func claimProducts(claims jwt.MapClaims) []domain.Product {
+	values := claimStrings(claims, "products")
+	if values == nil {
+		return nil
+	}
+	out := make([]domain.Product, len(values))
+	for i, v := range values {
+		out[i] = domain.Product(v)
+	}
+	return out
+}
+
 // parseDuration accepts Go durations ("1h", "90m") and a day suffix ("7d"),
 // falling back to def for anything empty or invalid.
 func parseDuration(s string, def time.Duration) time.Duration {
@@ -183,9 +197,9 @@ func parseDuration(s string, def time.Duration) time.Duration {
 	return d
 }
 
-func nonNil(s []string) []string {
+func nonNil[T any](s []T) []T {
 	if s == nil {
-		return []string{}
+		return []T{}
 	}
 	return s
 }

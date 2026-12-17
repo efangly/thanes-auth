@@ -21,10 +21,11 @@ func NewTenantRepository(db *gorm.DB) ports.TenantRepository {
 	return &tenantRepository{db: db}
 }
 
-// withTenantRelations loads the label profile and the live departments.
+// withTenantRelations loads the label profile, the products and the live departments.
 func withTenantRelations(db *gorm.DB) *gorm.DB {
 	return db.
 		Preload("Profile").
+		Preload("Products").
 		Preload("Departments", func(db *gorm.DB) *gorm.DB { return db.Order("departments.seq ASC") })
 }
 
@@ -104,6 +105,33 @@ func (r *tenantRepository) SaveLabels(ctx context.Context, id string, labels dom
 		Columns:   []clause.Column{{Name: "tenant_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"labels", "updated_at"}),
 	}).Create(&row).Error
+	if err != nil {
+		return fmt.Errorf("database error: %w", err)
+	}
+	return nil
+}
+
+// SaveProducts keeps the rows of products that stay enabled, so enabled_at still
+// says since when.
+func (r *tenantRepository) SaveProducts(ctx context.Context, id string, products []domain.Product, by string) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		remove := tx.Where("tenant_id = ?", id)
+		if len(products) > 0 {
+			remove = remove.Where("product NOT IN ?", products)
+		}
+		if err := remove.Delete(&tenantProductModel{}).Error; err != nil {
+			return err
+		}
+		if len(products) == 0 {
+			return nil
+		}
+		now := time.Now()
+		rows := make([]tenantProductModel, len(products))
+		for i, p := range products {
+			rows[i] = tenantProductModel{TenantID: id, Product: string(p), EnabledAt: now, EnabledBy: &by}
+		}
+		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
+	})
 	if err != nil {
 		return fmt.Errorf("database error: %w", err)
 	}

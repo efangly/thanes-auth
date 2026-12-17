@@ -215,7 +215,44 @@ func TestAuthService_Login_Success(t *testing.T) {
 
 	// The tokens carry the user's identity, tenant and departments.
 	require.Len(t, tokens.issued, 1)
-	assert.Equal(t, domain.Actor{ID: "U1", Name: "Admin", Role: domain.RoleAdmin, Tier: tierFor(domain.RoleAdmin), TenantID: "T1", DepartmentIDs: []string{"D1", "D2"}, Permissions: []string{}}, tokens.issued[0])
+	assert.Equal(t, domain.Actor{ID: "U1", Name: "Admin", Role: domain.RoleAdmin, Tier: tierFor(domain.RoleAdmin), TenantID: "T1", DepartmentIDs: []string{"D1", "D2"}, Permissions: []string{}, Products: []domain.Product{}}, tokens.issued[0])
+}
+
+// Tokens carry the products in effect: the tenant's, or all of them for the
+// system-wide tiers. They are read from the record again on refresh.
+func TestAuthService_TokenProducts(t *testing.T) {
+	tenant := &domain.Tenant{ID: "T1", Products: []domain.Product{domain.ProductTlog}}
+	tests := []struct {
+		name   string
+		role   domain.Role
+		tenant *domain.Tenant
+		want   []domain.Product
+	}{
+		{"ADMIN gets its tenant's", domain.RoleAdmin, tenant, tenant.Products},
+		{"USER gets its tenant's", domain.RoleUser, tenant, tenant.Products},
+		{"a role outside the catalogue gets its tenant's", "GONE", tenant, tenant.Products},
+		{"tenant without products", domain.RoleAdmin, &domain.Tenant{ID: "T1"}, []domain.Product{}},
+		{"SUPER gets all", domain.RoleSuper, tenant, domain.AllProducts()},
+		{"SERVICE gets all", domain.RoleService, nil, domain.AllProducts()},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			user := &domain.User{ID: "U1", Role: tt.role, TenantID: "T1", Tenant: tt.tenant, Status: true}
+			svc, _, _, tokens, _ := newTestAuthServiceFull(&mockUserService{
+				FindByIDFn: func(context.Context, string) (*domain.User, error) { return user, nil },
+			})
+			tokens.refreshUserID = "U1"
+
+			result, err := svc.Login(context.Background(), user)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, result.Products)
+			_, err = svc.RefreshTokens(context.Background(), "refresh-token")
+			require.NoError(t, err)
+			require.Len(t, tokens.issued, 2)
+			assert.Equal(t, tt.want, tokens.issued[0].Products)
+			assert.Equal(t, tt.want, tokens.issued[1].Products)
+		})
+	}
 }
 
 // --- RefreshTokens ---

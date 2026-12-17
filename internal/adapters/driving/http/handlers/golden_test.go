@@ -56,6 +56,7 @@ func goldenTenant() *domain.Tenant {
 		// Only the department label is the tenant's own; the tenant label
 		// falls back to the default for its kind.
 		Labels:    domain.Labels{"department": {"th": "สายการผลิต", "en": "Line"}},
+		Products:  []domain.Product{domain.ProductSMtrack, domain.ProductTlog},
 		CreatedAt: goldenTime,
 		UpdatedAt: goldenTime,
 		Departments: []domain.Department{{
@@ -146,7 +147,7 @@ func goldenCases() []goldenCase {
 			return &ports.LoginResult{
 				Token: "access.jwt", RefreshToken: "refresh.jwt", ID: "UID-1", Name: ptr("John Doe"),
 				TenantID: "TID-1", DepartmentIDs: []string{"DID-1"}, Role: "USER", Tier: domain.TierMember,
-				TenantKind: domain.TenantKindHospital, Permissions: []string{"result:view"}, Pic: nil,
+				TenantKind: domain.TenantKindHospital, Permissions: []string{"result:view"}, Products: []domain.Product{domain.ProductSMtrack}, Pic: nil,
 			}, nil
 		},
 		RefreshTokensFn: func(_ context.Context, _ string) (*ports.RefreshResult, error) {
@@ -200,6 +201,9 @@ func goldenCases() []goldenCase {
 		},
 		FindOneFn: func(_ context.Context, _ string, _ *domain.Actor) (*domain.Tenant, error) { return tenant, nil },
 		UpdateFn: func(_ context.Context, _ string, _ domain.TenantPatch, _ *domain.File, _ *domain.Actor) (*domain.Tenant, error) {
+			return tenant, nil
+		},
+		UpdateProductsFn: func(_ context.Context, _ string, _ []domain.Product, _ *domain.Actor) (*domain.Tenant, error) {
 			return tenant, nil
 		},
 		UpdateLabelsFn: func(_ context.Context, _ string, _ domain.Labels, _ *domain.Actor) (*domain.Tenant, error) {
@@ -369,6 +373,13 @@ func goldenCases() []goldenCase {
 		{name: "tenant_labels_ok", method: http.MethodPut, route: "/tenant/:id/labels", target: "/tenant/TID-1/labels",
 			body:   `{"labels":{"department":{"th":"สายการผลิต","en":"Line"}}}`,
 			caller: goldenSuper, h: te(func(h *TenantHandler) fiber.Handler { return h.UpdateLabels })},
+		{name: "tenant_products_ok", method: http.MethodPut, route: "/tenant/:id/products", target: "/tenant/TID-1/products",
+			body:   `{"products":["smtrack","tlog"]}`,
+			caller: goldenSuper, h: te(func(h *TenantHandler) fiber.Handler { return h.UpdateProducts })},
+		{name: "tenant_products_empty", method: http.MethodPut, route: "/tenant/:id/products", target: "/tenant/TID-1/products", body: `{"products":[]}`,
+			caller: goldenSuper, h: te(func(h *TenantHandler) fiber.Handler { return h.UpdateProducts })},
+		{name: "tenant_products_missing", method: http.MethodPut, route: "/tenant/:id/products", target: "/tenant/TID-1/products", body: `{}`,
+			caller: goldenSuper, h: te(func(h *TenantHandler) fiber.Handler { return h.UpdateProducts })},
 		{name: "tenant_labels_missing", method: http.MethodPut, route: "/tenant/:id/labels", target: "/tenant/TID-1/labels", body: `{}`,
 			caller: goldenSuper, h: te(func(h *TenantHandler) fiber.Handler { return h.UpdateLabels })},
 		{name: "tenant_remove_ok", method: http.MethodDelete, route: "/tenant/:id", target: "/tenant/TID-1",

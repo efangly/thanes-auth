@@ -20,6 +20,7 @@ const (
 var testActor = domain.Actor{
 	ID: "U1", Name: "Admin", Role: "LAB_HEAD", Tier: domain.TierAdmin, TenantID: "T1", TenantKind: domain.TenantKindLab,
 	DepartmentIDs: []string{"D1", "D2"}, Permissions: []string{"result:approve", "result:view"},
+	Products: []domain.Product{domain.ProductSMtrack, domain.ProductTlog},
 }
 
 func newTestIssuer() *jwtIssuer {
@@ -73,6 +74,7 @@ func TestJWTIssuer_ClaimsAndLifetimes(t *testing.T) {
 	assert.Equal(t, "LAB", claims["tenantKind"])
 	assert.Equal(t, []any{"result:approve", "result:view"}, claims["permissions"])
 	assert.Equal(t, []any{"D1", "D2"}, claims["departmentIds"])
+	assert.Equal(t, []any{"smtrack", "tlog"}, claims["products"])
 	assert.EqualValues(t, now.Add(time.Hour).Unix(), claims["exp"])
 
 	claims = jwt.MapClaims{}
@@ -81,6 +83,17 @@ func TestJWTIssuer_ClaimsAndLifetimes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "refresh", claims["typ"])
 	assert.EqualValues(t, now.Add(7*24*time.Hour).Unix(), claims["exp"])
+}
+
+// Product backends read a missing claim as an outdated token, so a user without
+// products must still carry an empty list.
+func TestJWTIssuer_NoProductsIsAnEmptyList(t *testing.T) {
+	pair, err := newTestIssuer().IssuePair(domain.Actor{ID: "U1", Tier: domain.TierAdmin, TenantID: "T1"})
+	require.NoError(t, err)
+	claims := jwt.MapClaims{}
+	_, _, err = jwt.NewParser().ParseUnverified(pair.Access, claims)
+	require.NoError(t, err)
+	assert.Equal(t, []any{}, claims["products"])
 }
 
 // The two token kinds must never stand in for each other — even if an
