@@ -382,6 +382,7 @@ type mockUserService struct {
 	AccessReportFn   func(ctx context.Context, caller *domain.Actor) ([]ports.AccessEntry, error)
 }
 
+func (m *mockUserService) RemoveSelf(context.Context, *domain.Actor) error { return nil }
 func (m *mockUserService) RecordLogin(ctx context.Context, id string) error {
 	if m.RecordLoginFn == nil {
 		return nil

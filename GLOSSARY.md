@@ -30,9 +30,13 @@ affect access. A tenant without a profile gets the defaults for its kind.
 _Avoid_: Alias, translation, custom name, theme
 
 **Hidden tenant**:
-A tenant that only SUPER can see, used internally for testing. It cannot be chosen when
-registering.
+A tenant that only SUPER can see, used internally for testing. Nobody can register into it.
 _Avoid_: Development hospital, test tenant, sandbox
+
+**Demo tenant**:
+The tenant holding only demonstration data, where every self-registered user is placed. It is
+visible, not hidden.
+_Avoid_: Hidden tenant, sandbox, test tenant
 
 **Product**:
 A system of the platform with its own backend that a tenant may or may not use: `smtrack`,
@@ -84,8 +88,8 @@ grants. Only SUPER may change it.
 _Avoid_: Role list, role config
 
 **Guest**:
-The platform role every self-registered user starts with; it can see little until an admin
-promotes it.
+The platform role every self-registered user starts with, in the demo tenant. It can delete its
+own account.
 _Avoid_: Anonymous, visitor, pending user
 
 **Admin tier**:

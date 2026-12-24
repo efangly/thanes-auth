@@ -89,6 +89,13 @@ func (r *Router) Setup() {
 	// Logout (requires the access token; the body carries the refresh token to revoke).
 	auth.Post("/logout", middleware.JWTAuth(r.tokens), r.authHandler.Logout)
 
+	// Deleting one's own self-registered account (app store requirement, ADR 0009).
+	auth.Delete("/account",
+		middleware.JWTAuth(r.tokens),
+		middleware.TiersGuard(domain.TierGuest),
+		r.userHandler.RemoveSelf,
+	)
+
 	// Health check
 	auth.Get("/health", r.healthHandler.Check)
 

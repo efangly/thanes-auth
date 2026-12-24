@@ -146,3 +146,15 @@ func (h *UserHandler) Restore(c fiber.Ctx) error {
 
 	return c.Status(fiber.StatusOK).JSON(dto.SuccessResponse(dto.FromUser(result)))
 }
+
+// RemoveSelf deletes the caller's own self-registered account.
+func (h *UserHandler) RemoveSelf(c fiber.Ctx) error {
+	caller := getCaller(c)
+	if caller == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(dto.FailResponse("Unauthorized"))
+	}
+	if err := h.userService.RemoveSelf(c.Context(), caller); err != nil {
+		return serviceError(c, fiber.StatusBadRequest, err)
+	}
+	return c.Status(fiber.StatusOK).JSON(dto.SuccessResponse("Account deleted"))
+}

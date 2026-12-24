@@ -64,6 +64,8 @@ type UserService interface {
 	Update(ctx context.Context, id string, patch domain.UserPatch, file *domain.File, caller *domain.Actor) (*domain.User, error)
 	Remove(ctx context.Context, id string, caller *domain.Actor) (*domain.User, error)
 	Restore(ctx context.Context, id string, caller *domain.Actor) (*domain.User, error)
+	// RemoveSelf deletes the caller's own account, if it is a self-registered one.
+	RemoveSelf(ctx context.Context, caller *domain.Actor) error
 	// UsernameTaken reports whether username is in use, counting soft-deleted users.
 	UsernameTaken(ctx context.Context, username string) (bool, error)
 	// RecordLogin stamps the user's last successful login.

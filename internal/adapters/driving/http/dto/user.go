@@ -40,13 +40,20 @@ func (r *CreateUserRequest) ToUser() *domain.User {
 	return user
 }
 
-// ToPublicUser converts the DTO to a domain User for the public /auth/register
-// endpoint. Privileged fields (id, role, status, createBy) are never taken from
-// the request body — an unauthenticated caller must not be able to choose them,
-// and departments are assigned later by an admin of the tenant.
-func (r *CreateUserRequest) ToPublicUser() *domain.User {
+// RegisterRequest is the body of the public POST /auth/register. It has no
+// tenant, department, role, status or id on purpose: an unauthenticated caller
+// must not choose them, so anything else in the body is ignored (ADR 0009).
+type RegisterRequest struct {
+	Username string  `json:"username" validate:"required,max=40"`
+	Password string  `json:"password" validate:"required,min=4,max=20"`
+	Display  *string `json:"display,omitempty" validate:"omitempty,min=1,max=50"`
+	Comment  *string `json:"comment,omitempty" validate:"omitempty,max=255"`
+}
+
+// ToPublicUser converts the DTO to a domain User. The service places it in the
+// demo tenant.
+func (r *RegisterRequest) ToPublicUser() *domain.User {
 	return &domain.User{
-		TenantID: r.TenantID,
 		Username: r.Username,
 		Password: r.Password,
 		Role:     domain.RoleGuest,

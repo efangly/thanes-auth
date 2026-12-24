@@ -122,9 +122,12 @@ method → handler → route in `router.go`.
 
 These were bugs once. Do not regress them.
 
-- `POST /auth/register` is **public**. It must go through `CreateUserRequest.ToPublicUser()`,
-  which forces `role=GUEST` and ignores `id`/`status`/`createBy` from the body. Never use
-  `ToUser()` there — that path is only for the authenticated, role-guarded `POST /auth/user`.
+- `POST /auth/register` is **public**. It binds `dto.RegisterRequest`, which has no tenant,
+  department, role, status or id; `userService.Create` with a nil caller puts the new GUEST in
+  the demo tenant (`DEMO_TENANT_ID`, `DEMO_DEPARTMENT_IDS`; unset = registration off, ADR
+  0009). Never bind `CreateUserRequest` there — that path is only for the authenticated,
+  role-guarded `POST /auth/user`. `DELETE /auth/account` (`RemoveSelf`) deletes only the
+  caller's own account, and only a GUEST of the demo tenant.
 - **Passwords are hashed in exactly two places:** `userService.Create` and
   `userService.Update`, through `ports.PasswordHasher` (bcrypt adapter in
   `adapters/driven/security`). `authService.Register` passes the plain password straight through to

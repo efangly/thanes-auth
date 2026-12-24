@@ -110,28 +110,19 @@ func TestFailResponse(t *testing.T) {
 	assert.Nil(t, resp.Data)
 }
 
-func TestCreateUserRequest_ToPublicUser_ForcesGuestRole(t *testing.T) {
-	status := true
-	createBy := "attacker"
-	req := &CreateUserRequest{
-		ID:            "chosen-id",
-		TenantID:      "T1",
-		DepartmentIDs: []string{"D1"},
-		Username:      "attacker",
-		Password:      "pass1234",
-		Role:          domain.RoleSuper,
-		Status:        &status,
-		CreateBy:      &createBy,
-	}
+func TestRegisterRequest_IgnoresPrivilegedFields(t *testing.T) {
+	var req RegisterRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"id":"chosen-id","tenantId":"T9","departmentIds":["D9"],
+		"username":"attacker","password":"pass1234","role":"SUPER","status":false,"createBy":"attacker"}`), &req))
 
 	user := req.ToPublicUser()
 
 	assert.Equal(t, domain.RoleGuest, user.Role, "role must never come from the body")
 	assert.Empty(t, user.ID, "id must be generated server side")
+	assert.Empty(t, user.TenantID, "the service chooses the tenant")
+	assert.Empty(t, user.DepartmentIDs)
 	assert.Nil(t, user.CreateBy)
-	assert.Empty(t, user.DepartmentIDs, "departments are assigned later by an admin of the tenant")
 	assert.True(t, user.Status)
-	assert.Equal(t, "T1", user.TenantID)
 }
 
 func TestUpdateUserRequest_HasNoPassword(t *testing.T) {
@@ -154,7 +145,9 @@ func TestPictureIsNotSettableFromBody(t *testing.T) {
 	var create CreateUserRequest
 	require.NoError(t, json.Unmarshal([]byte(`{"tenantId":"T1","username":"u","password":"pass","pic":"http://img/user/victim.png"}`), &create))
 	assert.Nil(t, create.ToUser().Pic)
-	assert.Nil(t, create.ToPublicUser().Pic)
+	var reg RegisterRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"username":"u","password":"pass","pic":"http://img/user/victim.png"}`), &reg))
+	assert.Nil(t, reg.ToPublicUser().Pic)
 
 	var tenUpd UpdateTenantRequest
 	require.NoError(t, json.Unmarshal([]byte(`{"pic":"http://img/tenant/victim.png"}`), &tenUpd))

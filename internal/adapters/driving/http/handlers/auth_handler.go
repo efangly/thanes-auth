@@ -15,7 +15,7 @@ func NewAuthHandler(authService ports.AuthService) *AuthHandler {
 }
 
 func (h *AuthHandler) Register(c fiber.Ctx) error {
-	var req dto.CreateUserRequest
+	var req dto.RegisterRequest
 	if err := c.Bind().Body(&req); err != nil {
 		return badRequest(c, err)
 	}

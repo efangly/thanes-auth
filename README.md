@@ -46,11 +46,14 @@ internal/
 
 All routes are prefixed with `/auth`.
 
+A Postman collection and local environment are in `docs/postman/`. Import both, set `username` and
+`password` in the environment, then run **Auth > Login** (it stores the tokens for the other requests).
+
 ### Public Routes
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/auth/register` | Register a new user (supports image upload) |
+| `POST` | `/auth/register` | Register a GUEST in the demo tenant (supports image upload; off without `DEMO_TENANT_ID`) |
 | `POST` | `/auth/login` | Login with username & password |
 | `GET`  | `/auth/health` | Health check |
 
@@ -59,6 +62,7 @@ All routes are prefixed with `/auth`.
 | Method | Path | Description | Roles |
 |--------|------|-------------|-------|
 | `POST` | `/auth/refresh` | Refresh access token (refresh JWT) | — |
+| `DELETE` | `/auth/account` | Delete your own self-registered account | GUEST |
 | `POST` | `/auth/logout` | Revoke the caller's refresh token (body: `token`) | Any authenticated |
 | `PATCH` | `/auth/reset/:username` | Reset password (signs the user's other sessions out) | Any authenticated |
 | `GET` | `/auth/report/access` | Access review: role, tier, permissions, status, tenant, departments, last login | SUPER, SERVICE, ADMIN tier |
@@ -169,6 +173,8 @@ JWT_REFRESH_SECRET=your-refresh-secret-key
 # Both secrets: >= 32 characters and different, or the service will not start.
 EXPIRE_TIME=15m
 REFRESH_EXPIRE_TIME=7d
+DEMO_TENANT_ID=         # where self-registered users go; empty = registration off
+DEMO_DEPARTMENT_IDS=    # comma-separated departments of that tenant
 BCRYPT_COST=12          # minimum 12
 
 # Redis: redis://[user:password@]host:6379/0 (rediss:// for TLS)

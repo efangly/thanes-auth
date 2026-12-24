@@ -59,6 +59,10 @@ func (s stubUserService) Remove(context.Context, string, *domain.Actor) (*domain
 	s.rec.called = true
 	return &domain.User{}, nil
 }
+func (s stubUserService) RemoveSelf(context.Context, *domain.Actor) error {
+	s.rec.called = true
+	return nil
+}
 func (s stubUserService) Restore(context.Context, string, *domain.Actor) (*domain.User, error) {
 	s.rec.called = true
 	return &domain.User{}, nil
@@ -252,6 +256,7 @@ func TestRouter_MutatingRoutes_RequireTheirRoles(t *testing.T) {
 	}{
 		{http.MethodPost, "/auth/user", `{"tenantId":"T1","username":"u","password":"pass1"}`, tenantAdmin},
 		{http.MethodDelete, "/auth/user/U2", "", tenantAdmin},
+		{http.MethodDelete, "/auth/account", "", []domain.Role{domain.RoleGuest}},
 		{http.MethodPost, "/auth/user/U2/restore", "", tenantAdmin},
 		{http.MethodGet, "/auth/report/access", "", tenantAdmin},
 		{http.MethodPost, "/auth/tenant", `{"name":"T"}`, system},

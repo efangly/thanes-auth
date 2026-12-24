@@ -60,6 +60,7 @@ type mockUserService struct {
 	UpdateFn         func(ctx context.Context, id string, data domain.UserPatch, file *domain.File, caller *domain.Actor) (*domain.User, error)
 	RemoveFn         func(ctx context.Context, id string, caller *domain.Actor) (*domain.User, error)
 	RestoreFn        func(ctx context.Context, id string, caller *domain.Actor) (*domain.User, error)
+	RemoveSelfFn     func(ctx context.Context, caller *domain.Actor) error
 	AccessReportFn   func(ctx context.Context, caller *domain.Actor) ([]ports.AccessEntry, error)
 }
 
@@ -83,6 +84,9 @@ func (m *mockUserService) Update(ctx context.Context, id string, data domain.Use
 }
 func (m *mockUserService) Remove(ctx context.Context, id string, caller *domain.Actor) (*domain.User, error) {
 	return m.RemoveFn(ctx, id, caller)
+}
+func (m *mockUserService) RemoveSelf(ctx context.Context, caller *domain.Actor) error {
+	return m.RemoveSelfFn(ctx, caller)
 }
 func (m *mockUserService) Restore(ctx context.Context, id string, caller *domain.Actor) (*domain.User, error) {
 	return m.RestoreFn(ctx, id, caller)

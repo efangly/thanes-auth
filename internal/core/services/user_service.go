@@ -21,6 +21,14 @@ type userService struct {
 	upload         ports.FileUploadPort
 	hasher         ports.PasswordHasher
 	audit          ports.AuditService
+	demo           DemoAccess
+}
+
+// DemoAccess is where self-registered users are placed (ADR 0009). A zero value
+// turns public registration off.
+type DemoAccess struct {
+	TenantID      string
+	DepartmentIDs []string
 }
 
 // NewUserService creates a new user service
@@ -33,6 +41,7 @@ func NewUserService(
 	upload ports.FileUploadPort,
 	hasher ports.PasswordHasher,
 	audit ports.AuditService,
+	demo DemoAccess,
 ) ports.UserService {
 	return &userService{
 		repo:           repo,
@@ -43,6 +52,7 @@ func NewUserService(
 		upload:         upload,
 		hasher:         hasher,
 		audit:          audit,
+		demo:           demo,
 	}
 }
 
@@ -51,8 +61,8 @@ func (s *userService) Create(ctx context.Context, user *domain.User, caller *dom
 	if user.Role == "" {
 		user.Role = domain.RoleGuest
 	}
-	// Public registration (no caller) can only ever produce a GUEST without
-	// departments; an authenticated caller is held to its role ceiling.
+	// Public registration (no caller) can only ever produce a GUEST in the demo
+	// tenant, whatever it asked for; an authenticated caller is held to its role ceiling.
 	if caller == nil {
 		if user.Role != domain.RoleGuest {
 			return nil, fmt.Errorf("you cannot assign role %s", user.Role)
@@ -60,6 +70,11 @@ func (s *userService) Create(ctx context.Context, user *domain.User, caller *dom
 		if len(user.DepartmentIDs) > 0 {
 			return nil, errors.New("you cannot assign departments")
 		}
+		if s.demo.TenantID == "" {
+			return nil, errors.New("registration is not available")
+		}
+		user.TenantID = s.demo.TenantID
+		user.DepartmentIDs = append([]string(nil), s.demo.DepartmentIDs...)
 	} else if !caller.IsAdminTier() {
 		// Below the admin tier no role is within the ceiling.
 		return nil, fmt.Errorf("you cannot assign role %s", user.Role)
@@ -362,6 +377,34 @@ func (s *userService) Remove(ctx context.Context, id string, caller *domain.Acto
 	s.invalidate(ctx, id, user.Username)
 	s.audit.Record(ctx, domain.AuditEntityUser, domain.AuditActionDelete, id, caller, userSnapshot(user))
 	return user, nil
+}
+
+// RemoveSelf deletes the caller's own self-registered account: a GUEST of the demo
+// tenant. Accounts an admin created are removed by an admin.
+func (s *userService) RemoveSelf(ctx context.Context, caller *domain.Actor) error {
+	if caller == nil {
+		return errors.New("unauthorized")
+	}
+	// From the repository, never the token or the cache.
+	target, err := s.repo.FindByID(ctx, caller.ID)
+	if err != nil {
+		return err
+	}
+	if target == nil {
+		return errors.New("user not found")
+	}
+	if target.Role != domain.RoleGuest || s.demo.TenantID == "" || target.TenantID != s.demo.TenantID {
+		return errors.New("this account can only be deleted by an administrator")
+	}
+
+	user, err := s.repo.Delete(ctx, target.ID, caller.ID)
+	if err != nil {
+		return err
+	}
+
+	s.invalidate(ctx, user.ID, user.Username)
+	s.audit.Record(ctx, domain.AuditEntityUser, domain.AuditActionDelete, user.ID, caller, userSnapshot(user))
+	return nil
 }
 
 // Restore brings a soft-deleted user back under the same scope and role

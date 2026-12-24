@@ -37,6 +37,8 @@ func departmentsExist(_ context.Context, ids []string) ([]domain.Department, err
 	return out, nil
 }
 
+var testDemo = DemoAccess{TenantID: "T1", DepartmentIDs: []string{"D1"}}
+
 type userFixture struct {
 	svc     ports.UserService
 	cache   *mockCache
@@ -56,7 +58,7 @@ func newUserFixture(repo *mockUserRepo) *userFixture {
 		roles:   &mockRoleRepo{},
 		audit:   newMockAuditService(),
 	}
-	f.svc = NewUserService(repo, f.tenants, f.depts, f.roles, f.cache, f.upload, &fakeHasher{}, f.audit)
+	f.svc = NewUserService(repo, f.tenants, f.depts, f.roles, f.cache, f.upload, &fakeHasher{}, f.audit, testDemo)
 	return f
 }
 
@@ -147,9 +149,6 @@ func TestUserService_Create_TenantMustBeInScope(t *testing.T) {
 		tenantID string
 		wantErr  string
 	}{
-		{"public into a normal tenant", nil, "T1", ""},
-		{"public into a hidden tenant", nil, "HIDDEN", "tenant not found"},
-		{"public into a missing tenant", nil, "T9", "tenant not found"},
 		{"ADMIN into own tenant", actor(domain.RoleAdmin, "T1"), "T1", ""},
 		{"ADMIN into other tenant", actor(domain.RoleAdmin, "T1"), "T2", "tenant not found"},
 		{"ADMIN into missing tenant", actor(domain.RoleAdmin, "T1"), "T9", "tenant not found"},

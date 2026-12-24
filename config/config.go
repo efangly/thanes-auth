@@ -28,6 +28,10 @@ type Config struct {
 	// front of this service (KrakenD), from comma-separated TRUSTED_PROXIES.
 	// Empty means the TCP peer is the client.
 	TrustedProxies []string
+	// DemoTenantID and DemoDepartmentIDs (DEMO_TENANT_ID, DEMO_DEPARTMENT_IDS) are where
+	// self-registered users are placed (ADR 0009). No tenant = registration is off.
+	DemoTenantID      string
+	DemoDepartmentIDs []string
 	// Picture storage in MinIO (S3_ENDPOINT unset = uploads unavailable).
 	S3Endpoint  string
 	S3AccessKey string
@@ -109,6 +113,8 @@ func Load() *Config {
 		NodeEnv:            getEnv("NODE_ENV", "production"),
 		LogLevel:           getEnv("LOG_LEVEL", "warn"),
 		TrustedProxies:     splitList(getEnv("TRUSTED_PROXIES", "")),
+		DemoTenantID:       getEnv("DEMO_TENANT_ID", ""),
+		DemoDepartmentIDs:  splitList(getEnv("DEMO_DEPARTMENT_IDS", "")),
 		BcryptCost:         getEnvInt("BCRYPT_COST", MinBcryptCost),
 	}
 

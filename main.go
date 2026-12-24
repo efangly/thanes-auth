@@ -55,7 +55,8 @@ func main() {
 
 	// Initialize core services (use cases)
 	auditService := services.NewAuditService(auditRepo)
-	userService := services.NewUserService(userRepo, tenantRepo, departmentRepo, roleRepo, redisCache, fileUpload, hasher, auditService)
+	userService := services.NewUserService(userRepo, tenantRepo, departmentRepo, roleRepo, redisCache, fileUpload, hasher, auditService,
+		services.DemoAccess{TenantID: cfg.DemoTenantID, DepartmentIDs: cfg.DemoDepartmentIDs})
 	tenantService := services.NewTenantService(tenantRepo, roleRepo, redisCache, fileUpload, msgAdapter, auditService)
 	departmentService := services.NewDepartmentService(departmentRepo, tenantRepo, redisCache, msgAdapter, auditService)
 	roleService := services.NewRoleService(roleRepo, auditService)
